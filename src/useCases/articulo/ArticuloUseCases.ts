@@ -38,7 +38,40 @@ export class ArticuloUseCases {
   }
 
   async actualizarArticulo(id: string, data: Partial<Articulo>): Promise<Articulo> {
-    return await this.articuloRepository.update(id, data);
+    if (!data.nombre) {
+      return await this.articuloRepository.update(id, data);
+    }
+
+    const nuevoNombre = data.nombre.trim();
+    const actual = await this.articuloRepository.getById(id);
+    if (!actual) throw new Error(`Articulo con id ${id} no encontrado.`);
+
+    if (actual.nombre === nuevoNombre) {
+      return await this.articuloRepository.update(id, { ...data, nombre: nuevoNombre });
+    }
+
+    const relaciones = await this.listaArticuloRepository.getAll();
+    const estaEnUso = relaciones.some(rel => rel.id_articulo === id);
+
+    if (estaEnUso) {
+      await this.articuloRepository.softDelete(id);
+      return await this.crearArticulo({ nombre: nuevoNombre });
+    } else {
+      const existentes = await this.articuloRepository.getAll();
+      const duplicado = existentes.find(
+        a => a.id !== id && a.nombre.toLowerCase() === nuevoNombre.toLowerCase()
+      );
+
+      if (duplicado) {
+        await this.articuloRepository.delete(id);
+        if (duplicado.eliminado) {
+          return await this.articuloRepository.update(duplicado.id, { nombre: nuevoNombre, eliminado: false });
+        }
+        return duplicado;
+      }
+
+      return await this.articuloRepository.update(id, { ...data, nombre: nuevoNombre });
+    }
   }
 
   async eliminarArticulo(id: string): Promise<void> {

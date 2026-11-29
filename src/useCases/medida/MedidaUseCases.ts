@@ -36,7 +36,40 @@ export class MedidaUseCases {
   }
 
   async actualizarMedida(id: string, data: Partial<Medida>): Promise<Medida> {
-    return await this.medidaRepository.update(id, data);
+    if (!data.nombre) {
+      return await this.medidaRepository.update(id, data);
+    }
+
+    const nuevoNombre = data.nombre.trim();
+    const actual = await this.medidaRepository.getById(id);
+    if (!actual) throw new Error(`Medida con id ${id} no encontrada.`);
+
+    if (actual.nombre === nuevoNombre) {
+      return await this.medidaRepository.update(id, { ...data, nombre: nuevoNombre });
+    }
+
+    const relaciones = await this.listaArticuloRepository.getAll();
+    const estaEnUso = relaciones.some(rel => rel.id_medida === id);
+
+    if (estaEnUso) {
+      await this.medidaRepository.softDelete(id);
+      return await this.crearMedida({ nombre: nuevoNombre });
+    } else {
+      const existentes = await this.medidaRepository.getAll();
+      const duplicado = existentes.find(
+        m => m.id !== id && m.nombre.toLowerCase() === nuevoNombre.toLowerCase()
+      );
+
+      if (duplicado) {
+        await this.medidaRepository.delete(id);
+        if (duplicado.eliminado) {
+          return await this.medidaRepository.update(duplicado.id, { nombre: nuevoNombre, eliminado: false });
+        }
+        return duplicado;
+      }
+
+      return await this.medidaRepository.update(id, { ...data, nombre: nuevoNombre });
+    }
   }
 
   async eliminarMedida(id: string): Promise<void> {
