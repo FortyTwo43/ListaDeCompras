@@ -5,6 +5,7 @@ import {
   ListaArticulo,
   EstadoArticulo
 } from '../../domain';
+import { limpiarHuerfanosEliminados } from '../shared/limpiarHuerfanosEliminados';
 
 export class ListaArticuloUseCases {
   constructor(
@@ -25,39 +26,25 @@ export class ListaArticuloUseCases {
 
   async eliminarArticuloDeLista(id: string, _id_lista?: string): Promise<void> {
     await this.listaArticuloRepository.delete(id);
-    await this.limpiarHuerfanosEliminados();
+    await limpiarHuerfanosEliminados(
+      this.articuloRepository,
+      this.medidaRepository,
+      this.listaArticuloRepository
+    );
   }
 
   async actualizarArticuloDeLista(id: string, data: Partial<ListaArticulo>, _id_lista?: string): Promise<ListaArticulo> {
     const actualizado = await this.listaArticuloRepository.update(id, data);
-    await this.limpiarHuerfanosEliminados();
+    await limpiarHuerfanosEliminados(
+      this.articuloRepository,
+      this.medidaRepository,
+      this.listaArticuloRepository
+    );
     return actualizado;
   }
 
   async cambiarEstadoArticulo(id: string, nuevoEstado: EstadoArticulo, _id_lista?: string): Promise<ListaArticulo> {
     return await this.listaArticuloRepository.update(id, { estado: nuevoEstado });
-  }
-
-  private async limpiarHuerfanosEliminados(): Promise<void> {
-    const [articulosEliminados, medidasEliminadas, relacionesRestantes] = await Promise.all([
-      this.articuloRepository.getDeleted(),
-      this.medidaRepository.getDeleted(),
-      this.listaArticuloRepository.getAll(),
-    ]);
-
-    const articulosEnUso = new Set(relacionesRestantes.map(r => r.id_articulo));
-    for (const art of articulosEliminados) {
-      if (!articulosEnUso.has(art.id)) {
-        await this.articuloRepository.delete(art.id);
-      }
-    }
-
-    const medidasEnUso = new Set(relacionesRestantes.map(r => r.id_medida));
-    for (const med of medidasEliminadas) {
-      if (!medidasEnUso.has(med.id)) {
-        await this.medidaRepository.delete(med.id);
-      }
-    }
   }
 
   async calcularProgresoLista(id_lista: string): Promise<number> {

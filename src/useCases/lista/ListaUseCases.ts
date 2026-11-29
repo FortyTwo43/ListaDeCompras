@@ -6,6 +6,7 @@ import {
   ListaCompras,
   ListaArticulo
 } from '../../domain';
+import { limpiarHuerfanosEliminados } from '../shared/limpiarHuerfanosEliminados';
 
 export class ListaUseCases {
   constructor(
@@ -62,28 +63,10 @@ export class ListaUseCases {
       }
     }
 
-    await this.limpiarHuerfanosEliminados();
-  }
-
-  private async limpiarHuerfanosEliminados(): Promise<void> {
-    const [articulosEliminados, medidasEliminadas, relacionesRestantes] = await Promise.all([
-      this.articuloRepository.getDeleted(),
-      this.medidaRepository.getDeleted(),
-      this.listaArticuloRepository.getAll(),
-    ]);
-
-    const articulosEnUso = new Set(relacionesRestantes.map(r => r.id_articulo));
-    for (const art of articulosEliminados) {
-      if (!articulosEnUso.has(art.id)) {
-        await this.articuloRepository.delete(art.id);
-      }
-    }
-
-    const medidasEnUso = new Set(relacionesRestantes.map(r => r.id_medida));
-    for (const med of medidasEliminadas) {
-      if (!medidasEnUso.has(med.id)) {
-        await this.medidaRepository.delete(med.id);
-      }
-    }
+    await limpiarHuerfanosEliminados(
+      this.articuloRepository,
+      this.medidaRepository,
+      this.listaArticuloRepository
+    );
   }
 }
