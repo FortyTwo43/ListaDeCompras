@@ -43,7 +43,7 @@ export default function MedidasScreen() {
 
   const cargarMedidas = async () => {
     try {
-      const data = await medidaUseCases.obtenerMedidas();
+      const data = await medidaUseCases.obtenerMedidasNoEliminadas();
       setMedidas(data);
     } catch (error) {
       console.error(error);

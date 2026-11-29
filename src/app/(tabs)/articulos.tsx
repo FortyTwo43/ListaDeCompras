@@ -44,7 +44,7 @@ export default function ArticulosScreen() {
 
   const cargarArticulos = async () => {
     try {
-      const data = await articuloUseCases.obtenerTodosLosArticulos();
+      const data = await articuloUseCases.obtenerArticulosNoEliminados();
       setArticulos(data);
     } catch (error) {
       console.error(error);

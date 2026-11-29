@@ -44,11 +44,13 @@ export function useDetallesLista(id: string | undefined) {
       setLista(null);
       setArticulosEnLista([]);
 
-      const [listaRef, articulosRel, todosLosArticulos, todasLasMedidas] = await Promise.all([
+      const [listaRef, articulosRel, todosLosArticulos, todasLasMedidas, articulosNoEliminados, medidasNoEliminadas] = await Promise.all([
         listaUseCases.obtenerListas().then(l => l.find(x => x.id === id)),
         listaArticuloUseCases.obtenerArticulosDeLista(id),
         articuloUseCases.obtenerTodosLosArticulos(),
-        medidaUseCases.obtenerMedidas()
+        medidaUseCases.obtenerTodasLasMedidas(),
+        articuloUseCases.obtenerArticulosNoEliminados(),
+        medidaUseCases.obtenerMedidasNoEliminadas()
       ]);
 
       if (listaRef) {
@@ -57,8 +59,8 @@ export function useDetallesLista(id: string | undefined) {
         setLista(null);
       }
 
-      setCatalogArticulos(todosLosArticulos);
-      setMedidasCatalog(todasLasMedidas);
+      setCatalogArticulos(articulosNoEliminados);
+      setMedidasCatalog(medidasNoEliminadas);
 
       const viewModels: ExtendedArticulo[] = articulosRel.map(item => {
         const art = todosLosArticulos.find(a => a.id === item.id_articulo);

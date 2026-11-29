@@ -21,26 +21,34 @@ export const MOCK_UUID_ART_CUADERNO = 'f7e9fd0c-6893-460c-8920-b3d19881e77e';
 
 export class MockArticuloRepository implements IArticuloRepository {
   private fakeDatabase: Articulo[] = [
-    { id: MOCK_UUID_ART_ZAPATOS, nombre: 'Zapatos' },
-    { id: MOCK_UUID_ART_ZANAHORIA, nombre: 'Zanahorias' },
-    { id: MOCK_UUID_ART_PAPAS, nombre: 'Papas' },
-    { id: MOCK_UUID_ART_LECHE, nombre: 'Leche' },
-    { id: MOCK_UUID_ART_TOMATES, nombre: 'Tomates' },
-    { id: MOCK_UUID_ART_PAN, nombre: 'Pan' },
-    { id: MOCK_UUID_ART_CARNE, nombre: 'Carne' },
-    { id: MOCK_UUID_ART_POLLO, nombre: 'Pollo' },
-    { id: MOCK_UUID_ART_GALLETAS, nombre: 'Galletas' },
-    { id: MOCK_UUID_ART_ATUN, nombre: 'Atún' },
-    { id: MOCK_UUID_ART_YOGURT, nombre: 'Yogurt' },
-    { id: MOCK_UUID_ART_ARROZ, nombre: 'Arroz' },
-    { id: MOCK_UUID_ART_HUEVOS, nombre: 'Huevos' },
-    { id: MOCK_UUID_ART_JABON, nombre: 'Jabón' },
-    { id: MOCK_UUID_ART_LAPIZ, nombre: 'Lápiz' },
-    { id: MOCK_UUID_ART_CUADERNO, nombre: 'Cuaderno' },
+    { id: MOCK_UUID_ART_ZAPATOS, nombre: 'Zapatos', eliminado: false },
+    { id: MOCK_UUID_ART_ZANAHORIA, nombre: 'Zanahorias', eliminado: false },
+    { id: MOCK_UUID_ART_PAPAS, nombre: 'Papas', eliminado: false },
+    { id: MOCK_UUID_ART_LECHE, nombre: 'Leche', eliminado: false },
+    { id: MOCK_UUID_ART_TOMATES, nombre: 'Tomates', eliminado: false },
+    { id: MOCK_UUID_ART_PAN, nombre: 'Pan', eliminado: false },
+    { id: MOCK_UUID_ART_CARNE, nombre: 'Carne', eliminado: false },
+    { id: MOCK_UUID_ART_POLLO, nombre: 'Pollo', eliminado: false },
+    { id: MOCK_UUID_ART_GALLETAS, nombre: 'Galletas', eliminado: false },
+    { id: MOCK_UUID_ART_ATUN, nombre: 'Atún', eliminado: false },
+    { id: MOCK_UUID_ART_YOGURT, nombre: 'Yogurt', eliminado: false },
+    { id: MOCK_UUID_ART_ARROZ, nombre: 'Arroz', eliminado: false },
+    { id: MOCK_UUID_ART_HUEVOS, nombre: 'Huevos', eliminado: false },
+    { id: MOCK_UUID_ART_JABON, nombre: 'Jabón', eliminado: false },
+    { id: MOCK_UUID_ART_LAPIZ, nombre: 'Lápiz', eliminado: false },
+    { id: MOCK_UUID_ART_CUADERNO, nombre: 'Cuaderno', eliminado: false },
   ];
 
   async getAll(): Promise<Articulo[]> {
     return Promise.resolve([...this.fakeDatabase]);
+  }
+
+  async getDeleted(): Promise<Articulo[]> {
+    return Promise.resolve(this.fakeDatabase.filter(x => x.eliminado === true));
+  }
+
+  async getNotDeleted(): Promise<Articulo[]> {
+    return Promise.resolve(this.fakeDatabase.filter(x => x.eliminado === false));
   }
 
   async getById(id: string): Promise<Articulo | null> {
@@ -48,10 +56,11 @@ export class MockArticuloRepository implements IArticuloRepository {
     return Promise.resolve(found || null);
   }
 
-  async create(entity: Omit<Articulo, 'id'>): Promise<Articulo> {
+  async create(entity: Omit<Articulo, 'id' | 'eliminado'>): Promise<Articulo> {
     const nuevo: Articulo = {
       id: Crypto.randomUUID(),
-      ...entity
+      ...entity,
+      eliminado: false,
     };
     this.fakeDatabase.push(nuevo);
     return Promise.resolve(nuevo);
@@ -63,6 +72,14 @@ export class MockArticuloRepository implements IArticuloRepository {
     
     this.fakeDatabase[idx] = { ...this.fakeDatabase[idx], ...entity };
     return Promise.resolve(this.fakeDatabase[idx]);
+  }
+
+  async softDelete(id: string): Promise<void> {
+    const idx = this.fakeDatabase.findIndex(x => x.id === id);
+    if (idx !== -1) {
+      this.fakeDatabase[idx] = { ...this.fakeDatabase[idx], eliminado: true };
+    }
+    return Promise.resolve();
   }
 
   async delete(id: string): Promise<void> {
