@@ -37,7 +37,7 @@ export default function MedidasScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      cargarMedidas();
+      void cargarMedidas();
     }, [])
   );
 
@@ -74,7 +74,7 @@ export default function MedidasScreen() {
         await medidaUseCases.crearMedida({ nombre: trimmedName });
       }
       setModalVisible(false);
-      cargarMedidas();
+      await cargarMedidas();
     } catch (error: any) {
       if (error?.message === 'DUPLICATE_MEDIDA') {
         Alert.alert("Error", t('errorMeasureAlreadyExists'));
@@ -104,7 +104,7 @@ export default function MedidasScreen() {
       await medidaUseCases.eliminarMedida(medidaAEliminar.id);
       setConfirmModalVisible(false);
       setMedidaAEliminar(null);
-      cargarMedidas();
+      await cargarMedidas();
     } catch (error) {
       console.error(error);
     }
