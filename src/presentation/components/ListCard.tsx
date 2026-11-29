@@ -97,7 +97,7 @@ export function ListCard({ lista, onPress, onEdit, onDelete, isDark = true }: Li
             <View 
               style={[
                 styles.progressBarFill, 
-                { backgroundColor: Colors.dark.success, width: `${lista.progreso}%` }
+                { backgroundColor: Colors.dark.success, width: `${lista.progreso ?? 0}%` }
               ]} 
             />
           </View>

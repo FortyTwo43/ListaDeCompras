@@ -18,7 +18,16 @@ const medidaRepo = new SQLiteMedidaRepository(db);
 const listaArticuloRepo = new SQLiteListaArticuloRepository(db);
 
 // 2. Instanciamos los Casos de Uso pasándoles los repositorios
-export const listaUseCases = new ListaUseCases(listaComprasRepo);
-export const articuloUseCases = new ArticuloUseCases(articuloRepo);
-export const medidaUseCases = new MedidaUseCases(medidaRepo);
-export const listaArticuloUseCases = new ListaArticuloUseCases(listaArticuloRepo, listaComprasRepo);
+export const listaUseCases = new ListaUseCases(
+  listaComprasRepo,
+  articuloRepo,
+  medidaRepo,
+  listaArticuloRepo
+);
+export const articuloUseCases = new ArticuloUseCases(articuloRepo, listaArticuloRepo);
+export const medidaUseCases = new MedidaUseCases(medidaRepo, listaArticuloRepo);
+export const listaArticuloUseCases = new ListaArticuloUseCases(
+  listaArticuloRepo,
+  articuloRepo,
+  medidaRepo
+);

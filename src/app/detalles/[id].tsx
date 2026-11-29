@@ -3,6 +3,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { 
   ActivityIndicator, 
+  Alert,
   FlatList, 
   StyleSheet, 
   Text, 
@@ -87,7 +88,8 @@ export default function DetallesListaScreen() {
   };
 
   const filteredCatalog = catalogArticulos
-    .filter((a: Articulo) => a.nombre.toLowerCase().includes(newItemName.toLowerCase()))
+    .filter((a: Articulo) => !articulosEnLista.some(enLista => enLista.id_articulo === a.id))
+    .filter((a: Articulo) => a.nombre.toLowerCase().includes(newItemName.trim().toLowerCase()))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 
   const sortedItemsEnLista = articulosEnLista
@@ -121,7 +123,24 @@ export default function DetallesListaScreen() {
           onBackPress={() => setIsSelecting(false)}
           onAddPress={() => {
             const trimmed = newItemName.trim();
-            if (trimmed) abrirModalSeleccion({ nombre: trimmed });
+            if (!trimmed) return;
+
+            const yaEstaEnLista = articulosEnLista.some(
+              item => item.nombreArticulo.trim().toLowerCase() === trimmed.toLowerCase()
+            );
+            if (yaEstaEnLista) {
+              Alert.alert("Error", t('errorItemAlreadyInList'));
+              return;
+            }
+
+            const existenteEnCatalogo = catalogArticulos.find(
+              art => art.nombre.trim().toLowerCase() === trimmed.toLowerCase()
+            );
+            if (existenteEnCatalogo) {
+              abrirModalSeleccion({ id: existenteEnCatalogo.id, nombre: existenteEnCatalogo.nombre });
+            } else {
+              abrirModalSeleccion({ nombre: trimmed });
+            }
           }}
           theme={theme}
         />

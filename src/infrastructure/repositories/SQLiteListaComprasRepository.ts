@@ -15,13 +15,13 @@ export class SQLiteListaComprasRepository implements IListaComprasRepository {
     return result || null;
   }
 
-  async create(entity: Omit<ListaCompras, 'id'>): Promise<ListaCompras> {
+  async create(entity: Omit<ListaCompras, 'id' | 'progreso'>): Promise<ListaCompras> {
     const id = Crypto.randomUUID();
     const nuevaLista: ListaCompras = { id, ...entity };
 
     await this.db.runAsync(
-      'INSERT INTO ListaCompras (id, titulo, descripcion, progreso, icon, color) VALUES (?, ?, ?, ?, ?, ?);',
-      [nuevaLista.id, nuevaLista.titulo, nuevaLista.descripcion || null, nuevaLista.progreso, nuevaLista.icon, nuevaLista.color]
+      'INSERT INTO ListaCompras (id, titulo, descripcion, icon, color) VALUES (?, ?, ?, ?, ?);',
+      [nuevaLista.id, nuevaLista.titulo, nuevaLista.descripcion || null, nuevaLista.icon, nuevaLista.color]
     );
 
     return nuevaLista;
@@ -34,8 +34,8 @@ export class SQLiteListaComprasRepository implements IListaComprasRepository {
     const updated: ListaCompras = { ...current, ...entity };
 
     await this.db.runAsync(
-      'UPDATE ListaCompras SET titulo = ?, descripcion = ?, progreso = ?, icon = ?, color = ? WHERE id = ?;',
-      [updated.titulo, updated.descripcion || null, updated.progreso, updated.icon, updated.color, id]
+      'UPDATE ListaCompras SET titulo = ?, descripcion = ?, icon = ?, color = ? WHERE id = ?;',
+      [updated.titulo, updated.descripcion || null, updated.icon, updated.color, id]
     );
 
     return updated;

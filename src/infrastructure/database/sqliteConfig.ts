@@ -12,19 +12,20 @@ export function initDatabase() {
       id TEXT PRIMARY KEY NOT NULL,
       titulo TEXT NOT NULL,
       descripcion TEXT,
-      progreso INTEGER NOT NULL,
       icon TEXT NOT NULL,
       color TEXT NOT NULL
     );
     
     CREATE TABLE IF NOT EXISTS Medida (
       id TEXT PRIMARY KEY NOT NULL,
-      nombre TEXT NOT NULL
+      nombre TEXT NOT NULL,
+      eliminado INTEGER NOT NULL DEFAULT 0
     );
     
     CREATE TABLE IF NOT EXISTS Articulo (
       id TEXT PRIMARY KEY NOT NULL,
-      nombre TEXT NOT NULL
+      nombre TEXT NOT NULL,
+      eliminado INTEGER NOT NULL DEFAULT 0
     );
     
     CREATE TABLE IF NOT EXISTS ListaArticulo (
@@ -40,12 +41,33 @@ export function initDatabase() {
     );
   `);
 
-  // Insertar medidas por defecto (idempotente: no falla si ya existen)
-  db.execSync(`
-    INSERT OR IGNORE INTO Medida (id, nombre) VALUES 
-      ('283e9324-ed48-4637-9fa5-566441ccb524', 'Unidad(es)'),
-      ('63faef11-4536-468d-ae13-134279cd82a5', 'Kilogramos'),
-      ('242e55b3-1e04-46a8-a502-310fb68debc8', 'Litros'),
-      ('ad4ee63d-dad9-4c25-b302-4ff2fd07466c', 'Paquetes');
-  `);
+  // Migración para eliminar la columna 'progreso' en bases de datos existentes
+  const listaColumns = db.getAllSync<{ name: string }>('PRAGMA table_info(ListaCompras);');
+  if (listaColumns.some(col => col.name === 'progreso')) {
+    db.execSync('ALTER TABLE ListaCompras DROP COLUMN progreso;');
+  }
+
+  // Migración para bases de datos existentes que no tengan la columna 'eliminado'
+  const medidaColumns = db.getAllSync<{ name: string }>('PRAGMA table_info(Medida);');
+  if (!medidaColumns.some(col => col.name === 'eliminado')) {
+    db.execSync('ALTER TABLE Medida ADD COLUMN eliminado INTEGER NOT NULL DEFAULT 0;');
+  }
+
+  const articuloColumns = db.getAllSync<{ name: string }>('PRAGMA table_info(Articulo);');
+  if (!articuloColumns.some(col => col.name === 'eliminado')) {
+    db.execSync('ALTER TABLE Articulo ADD COLUMN eliminado INTEGER NOT NULL DEFAULT 0;');
+  }
+
+  // Insertar medidas por defecto solo en la primera inicialización (evita que revivan si se eliminan definitivamente)
+  const versionRow = db.getFirstSync<{ user_version: number }>('PRAGMA user_version;');
+  if (!versionRow || versionRow.user_version === 0) {
+    db.execSync(`
+      INSERT OR IGNORE INTO Medida (id, nombre, eliminado) VALUES 
+        ('283e9324-ed48-4637-9fa5-566441ccb524', 'Unidad(es)', 0),
+        ('63faef11-4536-468d-ae13-134279cd82a5', 'Kilogramos', 0),
+        ('242e55b3-1e04-46a8-a502-310fb68debc8', 'Litros', 0),
+        ('ad4ee63d-dad9-4c25-b302-4ff2fd07466c', 'Paquetes', 0);
+      PRAGMA user_version = 1;
+    `);
+  }
 }

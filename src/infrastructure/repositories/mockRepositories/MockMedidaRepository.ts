@@ -19,23 +19,31 @@ export const MOCK_UUID_MED_BOLSAS = '7c098e6c-987f-4afe-85bc-4d83a49cf3a2';
 
 export class MockMedidaRepository implements IMedidaRepository {
   private fakeDatabase: Medida[] = [
-    { id: MOCK_UUID_MED_LIBRAS, nombre: 'Libras' },
-    { id: MOCK_UUID_MED_GRAMOS, nombre: 'Gramos' },
-    { id: MOCK_UUID_MED_UNIDADES, nombre: 'Unidades' },
-    { id: MOCK_UUID_MED_LITROS, nombre: 'Litros' },
-    { id: MOCK_UUID_MED_KILOS, nombre: 'Kilos' },
-    { id: MOCK_UUID_MED_METROS, nombre: 'Metros' },
-    { id: MOCK_UUID_MED_CENTIMETROS, nombre: 'Centimetros' },
-    { id: MOCK_UUID_MED_MILILITROS, nombre: 'Mililitros' },
-    { id: MOCK_UUID_MED_KILOGRAMOS, nombre: 'Kilogramos' },
-    { id: MOCK_UUID_MED_GALONES, nombre: 'Galones' },
-    { id: MOCK_UUID_MED_SACOS, nombre: 'Sacos' },
-    { id: MOCK_UUID_MED_PAQUETES, nombre: 'Paquetes' },
-    { id: MOCK_UUID_MED_BOLSAS, nombre: 'Bolsas' },
+    { id: MOCK_UUID_MED_LIBRAS, nombre: 'Libras', eliminado: false },
+    { id: MOCK_UUID_MED_GRAMOS, nombre: 'Gramos', eliminado: false },
+    { id: MOCK_UUID_MED_UNIDADES, nombre: 'Unidades', eliminado: false },
+    { id: MOCK_UUID_MED_LITROS, nombre: 'Litros', eliminado: false },
+    { id: MOCK_UUID_MED_KILOS, nombre: 'Kilos', eliminado: false },
+    { id: MOCK_UUID_MED_METROS, nombre: 'Metros', eliminado: false },
+    { id: MOCK_UUID_MED_CENTIMETROS, nombre: 'Centimetros', eliminado: false },
+    { id: MOCK_UUID_MED_MILILITROS, nombre: 'Mililitros', eliminado: false },
+    { id: MOCK_UUID_MED_KILOGRAMOS, nombre: 'Kilogramos', eliminado: false },
+    { id: MOCK_UUID_MED_GALONES, nombre: 'Galones', eliminado: false },
+    { id: MOCK_UUID_MED_SACOS, nombre: 'Sacos', eliminado: false },
+    { id: MOCK_UUID_MED_PAQUETES, nombre: 'Paquetes', eliminado: false },
+    { id: MOCK_UUID_MED_BOLSAS, nombre: 'Bolsas', eliminado: false },
   ];
 
   async getAll(): Promise<Medida[]> {
     return Promise.resolve([...this.fakeDatabase]);
+  }
+
+  async getDeleted(): Promise<Medida[]> {
+    return Promise.resolve(this.fakeDatabase.filter(x => x.eliminado === true));
+  }
+
+  async getNotDeleted(): Promise<Medida[]> {
+    return Promise.resolve(this.fakeDatabase.filter(x => x.eliminado === false));
   }
 
   async getById(id: string): Promise<Medida | null> {
@@ -43,10 +51,11 @@ export class MockMedidaRepository implements IMedidaRepository {
     return Promise.resolve(found || null);
   }
 
-  async create(entity: Omit<Medida, 'id'>): Promise<Medida> {
+  async create(entity: Omit<Medida, 'id' | 'eliminado'>): Promise<Medida> {
     const nuevo: Medida = {
       id: Crypto.randomUUID(),
-      ...entity
+      ...entity,
+      eliminado: false,
     };
     this.fakeDatabase.push(nuevo);
     return Promise.resolve(nuevo);
@@ -58,6 +67,14 @@ export class MockMedidaRepository implements IMedidaRepository {
     
     this.fakeDatabase[idx] = { ...this.fakeDatabase[idx], ...entity };
     return Promise.resolve(this.fakeDatabase[idx]);
+  }
+
+  async softDelete(id: string): Promise<void> {
+    const idx = this.fakeDatabase.findIndex(x => x.id === id);
+    if (idx !== -1) {
+      this.fakeDatabase[idx] = { ...this.fakeDatabase[idx], eliminado: true };
+    }
+    return Promise.resolve();
   }
 
   async delete(id: string): Promise<void> {

@@ -37,13 +37,13 @@ export default function MedidasScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      cargarMedidas();
+      void cargarMedidas();
     }, [])
   );
 
   const cargarMedidas = async () => {
     try {
-      const data = await medidaUseCases.obtenerMedidas();
+      const data = await medidaUseCases.obtenerMedidasNoEliminadas();
       setMedidas(data);
     } catch (error) {
       console.error(error);
@@ -74,9 +74,13 @@ export default function MedidasScreen() {
         await medidaUseCases.crearMedida({ nombre: trimmedName });
       }
       setModalVisible(false);
-      cargarMedidas();
-    } catch (error) {
-      console.error(error);
+      await cargarMedidas();
+    } catch (error: any) {
+      if (error?.message === 'DUPLICATE_MEDIDA') {
+        Alert.alert("Error", t('errorMeasureAlreadyExists'));
+      } else {
+        console.error(error);
+      }
     }
   };
 
@@ -100,7 +104,7 @@ export default function MedidasScreen() {
       await medidaUseCases.eliminarMedida(medidaAEliminar.id);
       setConfirmModalVisible(false);
       setMedidaAEliminar(null);
-      cargarMedidas();
+      await cargarMedidas();
     } catch (error) {
       console.error(error);
     }

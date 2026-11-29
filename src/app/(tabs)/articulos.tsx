@@ -38,13 +38,13 @@ export default function ArticulosScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      cargarArticulos();
+      void cargarArticulos();
     }, [])
   );
 
   const cargarArticulos = async () => {
     try {
-      const data = await articuloUseCases.obtenerTodosLosArticulos();
+      const data = await articuloUseCases.obtenerArticulosNoEliminados();
       setArticulos(data);
     } catch (error) {
       console.error(error);
@@ -70,7 +70,7 @@ export default function ArticulosScreen() {
       await articuloUseCases.eliminarArticulo(articuloAEliminar.id);
       setConfirmModalVisible(false);
       setArticuloAEliminar(null);
-      cargarArticulos();
+      await cargarArticulos();
     } catch (error) {
       console.error(error);
     }
@@ -90,9 +90,13 @@ export default function ArticulosScreen() {
         await articuloUseCases.crearArticulo({ nombre: trimmedName });
       }
       setModalVisible(false);
-      cargarArticulos();
-    } catch (error) {
-      console.error(error);
+      await cargarArticulos();
+    } catch (error: any) {
+      if (error?.message === 'DUPLICATE_ARTICULO') {
+        Alert.alert("Error", t('errorItemAlreadyExists'));
+      } else {
+        console.error(error);
+      }
     }
   };
 
