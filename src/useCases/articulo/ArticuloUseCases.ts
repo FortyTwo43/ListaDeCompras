@@ -7,17 +7,23 @@ export class ArticuloUseCases {
   ) {}
 
   async crearArticulo(data: Omit<Articulo, 'id' | 'eliminado'>): Promise<Articulo> {
-    // Evitar duplicados (filtramos porque repository tiene getAll)
+    const nombreLimpio = data.nombre.trim();
     const existentes = await this.articuloRepository.getAll();
-    const existe = existentes.find(a => a.nombre.toLowerCase() === data.nombre.toLowerCase());
+    const existe = existentes.find(
+      a => a.nombre.trim().toLowerCase() === nombreLimpio.toLowerCase()
+    );
+
     if (existe) {
       if (existe.eliminado) {
-        return await this.articuloRepository.update(existe.id, { eliminado: false });
+        return await this.articuloRepository.update(existe.id, {
+          nombre: nombreLimpio,
+          eliminado: false,
+        });
       }
-      return existe;
+      throw new Error('DUPLICATE_ARTICULO');
     }
 
-    return await this.articuloRepository.create(data);
+    return await this.articuloRepository.create({ ...data, nombre: nombreLimpio });
   }
 
   async obtenerTodosLosArticulos(): Promise<Articulo[]> {
@@ -46,8 +52,17 @@ export class ArticuloUseCases {
     const actual = await this.articuloRepository.getById(id);
     if (!actual) throw new Error(`Articulo con id ${id} no encontrado.`);
 
-    if (actual.nombre === nuevoNombre) {
+    if (actual.nombre.trim() === nuevoNombre) {
       return await this.articuloRepository.update(id, { ...data, nombre: nuevoNombre });
+    }
+
+    const existentes = await this.articuloRepository.getAll();
+    const duplicadoActivo = existentes.find(
+      a => a.id !== id && !a.eliminado && a.nombre.trim().toLowerCase() === nuevoNombre.toLowerCase()
+    );
+
+    if (duplicadoActivo) {
+      throw new Error('DUPLICATE_ARTICULO');
     }
 
     const relaciones = await this.listaArticuloRepository.getAll();
@@ -57,17 +72,16 @@ export class ArticuloUseCases {
       await this.articuloRepository.softDelete(id);
       return await this.crearArticulo({ nombre: nuevoNombre });
     } else {
-      const existentes = await this.articuloRepository.getAll();
-      const duplicado = existentes.find(
-        a => a.id !== id && a.nombre.toLowerCase() === nuevoNombre.toLowerCase()
+      const duplicadoEliminado = existentes.find(
+        a => a.id !== id && a.eliminado && a.nombre.trim().toLowerCase() === nuevoNombre.toLowerCase()
       );
 
-      if (duplicado) {
+      if (duplicadoEliminado) {
         await this.articuloRepository.delete(id);
-        if (duplicado.eliminado) {
-          return await this.articuloRepository.update(duplicado.id, { nombre: nuevoNombre, eliminado: false });
-        }
-        return duplicado;
+        return await this.articuloRepository.update(duplicadoEliminado.id, {
+          nombre: nuevoNombre,
+          eliminado: false,
+        });
       }
 
       return await this.articuloRepository.update(id, { ...data, nombre: nuevoNombre });

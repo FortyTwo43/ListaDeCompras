@@ -91,8 +91,12 @@ export default function ArticulosScreen() {
       }
       setModalVisible(false);
       cargarArticulos();
-    } catch (error) {
-      console.error(error);
+    } catch (error: any) {
+      if (error?.message === 'DUPLICATE_ARTICULO') {
+        Alert.alert("Error", t('errorItemAlreadyExists'));
+      } else {
+        console.error(error);
+      }
     }
   };
 

@@ -75,8 +75,12 @@ export default function MedidasScreen() {
       }
       setModalVisible(false);
       cargarMedidas();
-    } catch (error) {
-      console.error(error);
+    } catch (error: any) {
+      if (error?.message === 'DUPLICATE_MEDIDA') {
+        Alert.alert("Error", t('errorMeasureAlreadyExists'));
+      } else {
+        console.error(error);
+      }
     }
   };
 

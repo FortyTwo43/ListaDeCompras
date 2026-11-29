@@ -7,16 +7,23 @@ export class MedidaUseCases {
   ) {}
 
   async crearMedida(data: Omit<Medida, 'id' | 'eliminado'>): Promise<Medida> {
+    const nombreLimpio = data.nombre.trim();
     const existentes = await this.medidaRepository.getAll();
-    const existe = existentes.find(m => m.nombre.toLowerCase() === data.nombre.toLowerCase());
+    const existe = existentes.find(
+      m => m.nombre.trim().toLowerCase() === nombreLimpio.toLowerCase()
+    );
+
     if (existe) {
       if (existe.eliminado) {
-        return await this.medidaRepository.update(existe.id, { eliminado: false });
+        return await this.medidaRepository.update(existe.id, {
+          nombre: nombreLimpio,
+          eliminado: false,
+        });
       }
-      return existe;
+      throw new Error('DUPLICATE_MEDIDA');
     }
 
-    return await this.medidaRepository.create(data);
+    return await this.medidaRepository.create({ ...data, nombre: nombreLimpio });
   }
 
   async obtenerTodasLasMedidas(): Promise<Medida[]> {
@@ -44,8 +51,17 @@ export class MedidaUseCases {
     const actual = await this.medidaRepository.getById(id);
     if (!actual) throw new Error(`Medida con id ${id} no encontrada.`);
 
-    if (actual.nombre === nuevoNombre) {
+    if (actual.nombre.trim() === nuevoNombre) {
       return await this.medidaRepository.update(id, { ...data, nombre: nuevoNombre });
+    }
+
+    const existentes = await this.medidaRepository.getAll();
+    const duplicadoActivo = existentes.find(
+      m => m.id !== id && !m.eliminado && m.nombre.trim().toLowerCase() === nuevoNombre.toLowerCase()
+    );
+
+    if (duplicadoActivo) {
+      throw new Error('DUPLICATE_MEDIDA');
     }
 
     const relaciones = await this.listaArticuloRepository.getAll();
@@ -55,17 +71,16 @@ export class MedidaUseCases {
       await this.medidaRepository.softDelete(id);
       return await this.crearMedida({ nombre: nuevoNombre });
     } else {
-      const existentes = await this.medidaRepository.getAll();
-      const duplicado = existentes.find(
-        m => m.id !== id && m.nombre.toLowerCase() === nuevoNombre.toLowerCase()
+      const duplicadoEliminado = existentes.find(
+        m => m.id !== id && m.eliminado && m.nombre.trim().toLowerCase() === nuevoNombre.toLowerCase()
       );
 
-      if (duplicado) {
+      if (duplicadoEliminado) {
         await this.medidaRepository.delete(id);
-        if (duplicado.eliminado) {
-          return await this.medidaRepository.update(duplicado.id, { nombre: nuevoNombre, eliminado: false });
-        }
-        return duplicado;
+        return await this.medidaRepository.update(duplicadoEliminado.id, {
+          nombre: nuevoNombre,
+          eliminado: false,
+        });
       }
 
       return await this.medidaRepository.update(id, { ...data, nombre: nuevoNombre });
