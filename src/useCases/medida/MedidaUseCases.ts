@@ -1,7 +1,10 @@
-import { IMedidaRepository, Medida } from '../../domain';
+import { IMedidaRepository, IListaArticuloRepository, Medida } from '../../domain';
 
 export class MedidaUseCases {
-  constructor(private medidaRepository: IMedidaRepository) {}
+  constructor(
+    private medidaRepository: IMedidaRepository,
+    private listaArticuloRepository: IListaArticuloRepository
+  ) {}
 
   async crearMedida(data: Omit<Medida, 'id' | 'eliminado'>): Promise<Medida> {
     const existentes = await this.medidaRepository.getAll();
@@ -37,6 +40,27 @@ export class MedidaUseCases {
   }
 
   async eliminarMedida(id: string): Promise<void> {
-    return await this.medidaRepository.softDelete(id);
+    const relaciones = await this.listaArticuloRepository.getAll();
+    const estaEnUso = relaciones.some(rel => rel.id_medida === id);
+
+    if (estaEnUso) {
+      await this.medidaRepository.softDelete(id);
+    } else {
+      await this.medidaRepository.delete(id);
+    }
+  }
+
+  async limpiarMedidasEliminadasSinUso(): Promise<void> {
+    const eliminadas = await this.medidaRepository.getDeleted();
+    if (eliminadas.length === 0) return;
+
+    const relaciones = await this.listaArticuloRepository.getAll();
+    const idsEnUso = new Set(relaciones.map(rel => rel.id_medida));
+
+    for (const med of eliminadas) {
+      if (!idsEnUso.has(med.id)) {
+        await this.medidaRepository.delete(med.id);
+      }
+    }
   }
 }

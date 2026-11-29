@@ -1,7 +1,10 @@
-import { IArticuloRepository, Articulo } from '../../domain';
+import { IArticuloRepository, IListaArticuloRepository, Articulo } from '../../domain';
 
 export class ArticuloUseCases {
-  constructor(private articuloRepository: IArticuloRepository) {}
+  constructor(
+    private articuloRepository: IArticuloRepository,
+    private listaArticuloRepository: IListaArticuloRepository
+  ) {}
 
   async crearArticulo(data: Omit<Articulo, 'id' | 'eliminado'>): Promise<Articulo> {
     // Evitar duplicados (filtramos porque repository tiene getAll)
@@ -39,6 +42,27 @@ export class ArticuloUseCases {
   }
 
   async eliminarArticulo(id: string): Promise<void> {
-    return await this.articuloRepository.softDelete(id);
+    const relaciones = await this.listaArticuloRepository.getAll();
+    const estaEnUso = relaciones.some(rel => rel.id_articulo === id);
+
+    if (estaEnUso) {
+      await this.articuloRepository.softDelete(id);
+    } else {
+      await this.articuloRepository.delete(id);
+    }
+  }
+
+  async limpiarArticulosEliminadosSinUso(): Promise<void> {
+    const eliminados = await this.articuloRepository.getDeleted();
+    if (eliminados.length === 0) return;
+
+    const relaciones = await this.listaArticuloRepository.getAll();
+    const idsEnUso = new Set(relaciones.map(rel => rel.id_articulo));
+
+    for (const art of eliminados) {
+      if (!idsEnUso.has(art.id)) {
+        await this.articuloRepository.delete(art.id);
+      }
+    }
   }
 }
